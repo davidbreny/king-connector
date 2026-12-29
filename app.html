@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel — King Connector</title>
+<style>
+:root{--bg:#070b14;--card:#101827;--line:#22304a;--txt:#eef3ff;--mut:#a9b7d0;--acc:#25d0a5;--acc2:#7c5cff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+header,main{max-width:1120px;margin:auto;padding:24px}nav{display:flex;justify-content:space-between}
+.logo{font-weight:900;font-size:24px}.logo span{color:var(--acc)}a{color:#8fd8ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.mut{color:var(--mut);line-height:1.6}label{display:block;margin:16px 0 6px;font-weight:700}
+input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0a101d;color:var(--txt)}
+.btn{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;border:0;padding:13px 20px;border-radius:12px;font-weight:800;cursor:pointer}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.check{display:flex;gap:10px;align-items:flex-start;margin:12px 0}.check input{width:auto;margin-top:4px}
+video{width:100%;max-height:420px;background:#000;border-radius:14px}.status{padding:12px;border:1px solid var(--line);border-radius:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header><nav><div class="logo">👑 King <span>Connector</span></div><a href="index.html">Voltar ao site</a></nav>
+<h1>Painel de publicação</h1><p class="mut">Conta de destino: <strong>@dsruyteer</strong>. Conecte pelo OAuth oficial, revise o vídeo e aprove expressamente antes de publicar.</p></header>
+<main class="grid">
+<section class="card"><h2>1. Conectar conta</h2>
+<p class="mut">Permissões solicitadas: confirmar identidade básica, enviar vídeo e publicar vídeo aprovado.</p>
+<button class="btn" id="connect">Conectar com TikTok</button>
+<p class="status" id="authStatus">Status: aguardando autorização do dono.</p>
+<h2>2. Escolher vídeo</h2>
+<label for="file">Arquivo MP4 revisado</label><input id="file" type="file" accept="video/mp4,video/*">
+<video id="preview" controls hidden></video>
+<label for="caption">Legenda</label><textarea id="caption" rows="4" placeholder="Legenda aprovada, com #publi quando aplicável"></textarea>
+</section>
+<section class="card"><h2>3. Revisão obrigatória</h2>
+<label class="check"><input type="checkbox" class="gate"> Conferi que o produto do vídeo é exatamente o produto vinculado.</label>
+<label class="check"><input type="checkbox" class="gate"> Conferi legenda, preço/condições e declaração #publi.</label>
+<label class="check"><input type="checkbox" class="gate"> Conferi a identificação de conteúdo gerado por IA, quando aplicável.</label>
+<label class="check"><input type="checkbox" class="gate"> Eu, dono da conta, aprovo a publicação deste vídeo.</label>
+<button class="btn" id="publish" disabled>Enviar e publicar</button>
+<p class="status" id="pubStatus">Status: aguardando conexão, arquivo e aprovação.</p>
+<p class="mut">O envio real usa a Content Posting API somente depois da aprovação do aplicativo e da autorização OAuth da conta.</p>
+</section></main>
+<script>
+const clientKey='aw9elejxccly66vk';
+const redirect='http://127.0.0.1:8481/callback/';
+document.getElementById('connect').onclick=()=>{
+ const state=Math.random().toString(36).slice(2);
+ sessionStorage.setItem('king_oauth_state',state);
+ const u=new URL('https://www.tiktok.com/v2/auth/authorize/');
+ u.searchParams.set('client_key',clientKey);
+ u.searchParams.set('scope','user.info.basic,video.upload,video.publish');
+ u.searchParams.set('response_type','code');
+ u.searchParams.set('redirect_uri',redirect);
+ u.searchParams.set('state',state);
+ location.href=u.toString();
+};
+const file=document.getElementById('file'),preview=document.getElementById('preview');
+file.onchange=()=>{if(file.files[0]){preview.src=URL.createObjectURL(file.files[0]);preview.hidden=false;refresh();}};
+function refresh(){
+ const ok=file.files.length && [...document.querySelectorAll('.gate')].every(x=>x.checked);
+ document.getElementById('publish').disabled=!ok;
+ document.getElementById('pubStatus').textContent=ok?'Status: revisão completa. Pronto para envio autorizado.':'Status: aguardando arquivo e todos os itens de revisão.';
+}
+document.querySelectorAll('.gate').forEach(x=>x.onchange=refresh);
+document.getElementById('publish').onclick=()=>{
+ document.getElementById('pubStatus').textContent='Status: publicação depende da autorização OAuth concluída e da aprovação do aplicativo.';
+};
+</script></body></html>
